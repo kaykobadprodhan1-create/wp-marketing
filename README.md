@@ -24,7 +24,8 @@ Authentication is prepared for Firebase Email/Password. Firestore security rules
 7. Redeploy the latest GitHub commit.
 8. Open the site and create the first account. New accounts are assigned the Operator role.
 9. Promote the trusted first administrator by editing that account's `users/{uid}` document in Firestore and changing `role` to `super_admin`. Obtain the UID from Firebase Authentication → Users. Do not allow users to edit their own role.
-10. After the first administrator is set up, disable public account creation. Invite or provision additional staff through a controlled admin process.
+10. For initial bootstrap only, set `NEXT_PUBLIC_ALLOW_SIGNUP=true` in Vercel, redeploy, create your first account, then change it back to `false` and redeploy. The sign-up control will disappear and new registrations will be blocked in the UI. Firebase Authentication itself does not provide a universal public-sign-up toggle for this client flow, so keep this flag disabled after bootstrap.
+11. Promote the first trusted account by changing its `users/{uid}` document role to `super_admin` in the Firebase Console. Role changes are intentionally blocked by Firestore rules for normal client sessions; use the Firebase Console or a trusted Admin SDK workflow for staff role changes.
 
 Firebase web config values are identifiers intended for client-side use; Firestore Security Rules protect the data. Never put a Firebase service-account private key or Admin SDK credential in a `NEXT_PUBLIC_*` variable or browser code.
 
@@ -55,4 +56,4 @@ Use only an authorized WhatsApp Business Platform provider. Require valid opt-in
 
 ## Environment variables
 
-See `.env.example`. No provider credentials or server-side secrets belong in the browser.
+See `.env.example`. Set `NEXT_PUBLIC_ALLOW_SIGNUP=true` only during the initial administrator bootstrap; keep it false afterward. No provider credentials or server-side secrets belong in the browser.
