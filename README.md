@@ -1,18 +1,43 @@
 # WhatsApp Campaign Hub
 
-An internal WhatsApp campaign management portal prototype built with Next.js. Designed for Excel/CSV contact imports, campaign planning, multi-number readiness and future provider integration.
+Internal WhatsApp campaign operations portal built with Next.js, Firebase Authentication and Cloud Firestore.
 
 ## Current status
 
-This is a **frontend prototype**. Contact imports and campaign drafts are held in browser memory and are not persisted. No messages are sent. The WhatsApp number, template, scheduler and reporting screens are placeholders until backend and provider integration are completed.
+Authentication is prepared for Firebase Email/Password. Firestore security rules and the initial collection model are included. Contact imports and campaign drafts in the current UI are still browser-memory only; they are not yet persisted. No WhatsApp messages are sent.
 
 ## Stack
-
 - Next.js App Router + TypeScript
-- React
-- Supabase (planned database and authentication)
+- Firebase Authentication (Email/Password)
+- Cloud Firestore
 - XLSX (Excel/CSV import and export)
-- Vercel-ready frontend
+- Vercel frontend hosting
+
+## Firebase setup
+
+1. Create a Firebase project at https://console.firebase.google.com/.
+2. Add a **Web App** in Project Settings and copy its Firebase config.
+3. In **Authentication → Sign-in method**, enable **Email/Password**.
+4. In **Firestore Database**, create a database.
+5. Deploy the rules in `firestore.rules` using the Firebase Console Rules tab or Firebase CLI.
+6. In Vercel → project `wp-marketing` → Settings → Environment Variables, add all six values from `.env.example`.
+7. Redeploy the latest GitHub commit.
+8. Open the site and create the first account. New accounts are assigned the Operator role.
+9. Promote the trusted first administrator by editing that account's `users/{uid}` document in Firestore and changing `role` to `super_admin`. Obtain the UID from Firebase Authentication → Users. Do not allow users to edit their own role.
+10. After the first administrator is set up, disable public account creation. Invite or provision additional staff through a controlled admin process.
+
+Firebase web config values are identifiers intended for client-side use; Firestore Security Rules protect the data. Never put a Firebase service-account private key or Admin SDK credential in a `NEXT_PUBLIC_*` variable or browser code.
+
+## Firestore collections
+
+- `users`: email and role
+- `contacts`, `contactConsents`, `suppressionList`
+- `contactGroups`
+- `whatsappNumbers`, `messageTemplates`
+- `campaigns`, `campaignRecipients`
+- `messageEvents`, `auditLogs`
+
+The included rules grant read access to signed-in workspace members and restrict writes by role. This is a single-workspace baseline, not multi-tenant isolation. For production, harden administrator provisioning (prefer server-managed custom claims or a trusted admin workflow), add audit coverage, and test every rule.
 
 ## Run locally
 
@@ -22,60 +47,12 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000.
+## Production architecture notes
 
-## Deploy to Vercel
+A Vercel deployment alone is not a durable background worker. For the 10,000-message/day target, use a durable queue and persistent worker, provider-side throughput approval, idempotency, per-number rate limits, retry handling and signed webhooks. Firestore Spark free quota is not a reliable production capacity plan for high-volume campaign events; monitor usage and budget before launch. Vercel Hobby is also not suitable for a commercial company workload—use an eligible paid plan for production.
 
-1. Import this GitHub repository into Vercel.
-2. Select the Next.js framework preset.
-3. Add the environment variables from `.env.example` when the backend is configured.
-4. Deploy.
-
-A Vercel deployment alone does not provide a durable background worker. For production-scale campaigns (target: 10,000 messages/day), run the queue consumer on a persistent worker service or managed queue platform rather than relying on long-running Vercel functions.
-
-## Next implementation milestones
-
-1. Supabase schema, authentication, row-level security and persistent contact imports.
-2. Contact consent evidence, opt-out/suppression list, E.164 phone normalization and duplicate checks.
-3. Provider adapter interface and official WhatsApp Business API provider integration.
-4. Approved template sync and campaign audience/template preview.
-5. Durable queue worker, per-number rate limits, idempotency, retries and scheduled execution.
-6. Signed webhooks, delivery receipts, reconciliation and reports.
-7. Roles, audit logs, backup/retention policies and load tests.
-
-## Responsible messaging
-
-Use only contacts who have provided valid permission for the intended messages. Provide a clear opt-out path and suppress opted-out contacts. Follow WhatsApp Business Platform policies and applicable privacy/marketing rules in the countries where recipients are located. Do not use unofficial WhatsApp Web automation or rotate numbers to bypass platform limits.
+Use only an authorized WhatsApp Business Platform provider. Require valid opt-in for each message purpose, honor opt-outs immediately, and never use unofficial WhatsApp Web automation or number rotation to bypass platform limits.
 
 ## Environment variables
 
-See `.env.example`. Never commit provider credentials, Supabase service-role keys or webhook secrets.
-
-
-## Supabase setup (database + authentication)
-
-1. Create a Supabase project for this internal workspace.
-2. Open **SQL Editor**, paste the complete `supabase/schema.sql` file, and run it.
-3. In **Project Settings → API**, copy the Project URL and the public anon/publishable key.
-4. In **Vercel → wp-marketing → Settings → Environment Variables**, add:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (use the project's public anon/publishable key)
-5. Apply the variables to Production (and Preview if needed), then redeploy.
-6. Open the deployed site and create the first account. Confirm its email if email confirmation is enabled.
-7. In Supabase SQL Editor, promote that trusted account to Super Admin:
-
-```sql
-update public.profiles
-set role = 'super_admin'
-where id = (
-  select id from auth.users where email = 'YOUR_ADMIN_EMAIL'
-);
-```
-
-8. For an internal-only system, disable public sign-ups after creating the first account. Add future team members through Supabase Auth invitations, then assign their roles in `public.profiles`.
-
-### Current implementation boundary
-
-The sign-in/sign-up gate and role lookup are connected to Supabase. The schema creates profiles, contacts, consent/suppression records, groups, campaigns, provider configuration tables, event records and audit logs with RLS. The existing contact-import and campaign screens still need their final database read/write wiring; do not treat the current browser-side draft/import display as persistent until that milestone is completed.
-
-Never put a Supabase service-role key in a `NEXT_PUBLIC_*` variable or browser code. The browser uses only the public anon/publishable key; privileged operations belong in trusted server-side code.
+See `.env.example`. No provider credentials or server-side secrets belong in the browser.
