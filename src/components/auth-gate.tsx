@@ -16,6 +16,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [role, setRole] = useState<WorkspaceRole>("operator");
+  const allowSignup = process.env.NEXT_PUBLIC_ALLOW_SIGNUP === "true";
 
   useEffect(() => {
     if (!firebaseConfigured) {
@@ -55,6 +56,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
       return;
     }
     try {
+      if (mode === "signup" && !allowSignup) {
+        setError("New account creation is currently disabled. Ask your workspace administrator for access.");
+        return;
+      }
       if (mode === "signin") {
         await signInWithEmailAndPassword(auth, email.trim(), password);
       } else {
@@ -86,10 +91,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
       {message && <div className="notice">{message}</div>}
       <button className="btn primary auth-submit" type="submit">{mode === "signin" ? "Sign in" : "Create account"}</button>
     </form>
-    <button className="auth-switch" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); }}>
+    {allowSignup && <button className="auth-switch" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(""); setMessage(""); }}>
       {mode === "signin" ? "Need an account? Create one" : "Already registered? Sign in"}
-    </button>
-    <small>New accounts receive the Operator role. Disable public account creation after your first administrator is configured.</small>
+    </button>}
+    <small>New accounts receive the Operator role. Account creation is controlled by the NEXT_PUBLIC_ALLOW_SIGNUP setting.</small>
   </div></div>;
 
   return <div className="auth-workspace">
