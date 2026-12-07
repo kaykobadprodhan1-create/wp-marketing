@@ -38,7 +38,7 @@ const nav = [
   ]}
 ];
 
-export default function Home() {
+function HomeContent() {
   const [page, setPage] = useState("Overview");
   const [campaigns, setCampaigns] = useState(initialCampaigns);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -173,4 +173,11 @@ export default function Home() {
     </main>
     {showCreate && <div style={{position:"fixed",inset:0,background:"#10251e88",display:"grid",placeItems:"center",padding:18,zIndex:10}}><div className="panel" style={{width:"min(460px,100%)",boxShadow:"0 20px 70px #10251e33"}}><div className="panel-head"><div className="panel-title">Create campaign</div><button className="btn" onClick={()=>setShowCreate(false)}><X size={14}/></button></div><div className="field"><label>Campaign name</label><input autoFocus placeholder="e.g. December customer update" value={campaignName} onChange={e=>setCampaignName(e.target.value)}/></div><div className="field"><label>Starting status</label><select value={createStatus} onChange={e=>setCreateStatus(e.target.value)}><option>Draft</option><option>Scheduled</option></select></div><div className="notice">This creates a local draft only. No WhatsApp messages are sent.</div><div style={{display:"flex",justifyContent:"flex-end",gap:9}}><button className="btn" onClick={()=>setShowCreate(false)}>Cancel</button><button className="btn primary" disabled={!campaignName.trim()} onClick={createCampaign}>Create draft</button></div></div></div>}
   </div>;
+}
+
+
+import { AuthGate } from "@/components/auth-gate";
+
+export default function Home() {
+  return <AuthGate><HomeContent /></AuthGate>;
 }
