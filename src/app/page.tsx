@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard, Users, Upload, Layers3, MessageSquareText, Send,
   CalendarClock, BarChart3, Settings, Search, Bell, Plus, ArrowUpRight,
-  FileSpreadsheet, Smartphone, CheckCircle2, ShieldCheck, ChevronRight,
-  Download, X, CircleHelp, Trash2, RefreshCw, Database
+  FileSpreadsheet, Smartphone, ShieldCheck, ChevronRight,
+  Download, X, CircleHelp, Trash2, Database
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import {
   addDoc, arrayUnion, collection, deleteDoc, doc, onSnapshot,
-  serverTimestamp, setDoc, writeBatch
+  serverTimestamp, writeBatch
 } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase/client";
 
@@ -43,7 +43,7 @@ const nav = [
 
 function normalizePhone(value: string) {
   const trimmed = value.trim();
-  const digits = trimmed.replace(/\\D/g, "");
+  const digits = trimmed.replace(/\D/g, "");
   if (!digits) return "";
   if (trimmed.startsWith("+")) return "+" + digits;
   if (trimmed.startsWith("00")) return "+" + digits.slice(2);
@@ -122,9 +122,9 @@ function HomeContent() {
         };
         const phone = get(["phone", "mobile", "number", "whatsapp", "phone number"]);
         const normalizedPhone = normalizePhone(phone);
-        const digits = phone.replace(/\\D/g, "");
+        const digits = phone.replace(/\D/g, "");
         return {
-          id: "p_" + (normalizedPhone ? normalizedPhone.replace(/\\D/g, "") : digits),
+          id: "p_" + (normalizedPhone ? normalizedPhone.replace(/\D/g, "") : digits),
           name: get(["name", "full name", "contact name"]),
           phone,
           normalizedPhone,
@@ -288,7 +288,7 @@ function HomeContent() {
         </>}
 
         {page === "Contacts" && <section className="panel">
-          <div className="panel-head"><div><div className="panel-title">Contact directory</div><div className="panel-desc">{contacts.length.toLocaleString()} contacts saved in Firestore</div></div><label className="btn primary" style={{cursor:"pointer",opacity:busy?.55:1}}><Upload size={14}/>{busy ? "Importing…" : "Import file"}<input type="file" accept=".xlsx,.xls,.csv" hidden disabled={busy} onChange={e=>e.target.files?.[0]&&importFile(e.target.files[0])}/></label></div>
+          <div className="panel-head"><div><div className="panel-title">Contact directory</div><div className="panel-desc">{contacts.length.toLocaleString()} contacts saved in Firestore</div></div><label className="btn primary" style={{cursor:"pointer",opacity:busy ? 0.55 : 1}}><Upload size={14}/>{busy ? "Importing…" : "Import file"}<input type="file" accept=".xlsx,.xls,.csv" hidden disabled={busy} onChange={e=>e.target.files?.[0]&&importFile(e.target.files[0])}/></label></div>
           <div className="dropzone"><FileSpreadsheet size={28} color="#398c65"/><strong>{fileName || "Import your contact list"}</strong><p>Excel (.xlsx, .xls) or CSV · Phone number column required</p><div className="field" style={{maxWidth:300,margin:"14px auto 0",textAlign:"left"}}><label>Assign imported contacts to group (optional)</label><select value={importGroupId} onChange={e=>setImportGroupId(e.target.value)}><option value="">No group / All contacts</option>{groups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></div><label className="btn" style={{marginTop:4,cursor:"pointer"}}><Upload size={13}/> Choose file<input type="file" accept=".xlsx,.xls,.csv" hidden disabled={busy} onChange={e=>e.target.files?.[0]&&importFile(e.target.files[0])}/></label></div>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,margin:"18px 0"}}><div style={{position:"relative",maxWidth:300,flex:1}}><Search size={14} style={{position:"absolute",left:11,top:11,color:"#839087"}}/><input placeholder="Search contacts..." value={search} onChange={e=>setSearch(e.target.value)} style={{width:"100%",padding:"10px 10px 10px 32px",border:"1px solid var(--line)",borderRadius:8,fontSize:12}}/></div><button className="btn" disabled={!contacts.length} onClick={()=>{const ws=XLSX.utils.json_to_sheet(contacts.map(({id,...rest})=>rest));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Contacts");XLSX.writeFile(wb,"campaign-hub-contacts.xlsx");}}><Download size={13}/> Export</button></div>
           {filteredContacts.length ? <div style={{overflowX:"auto"}}><table className="table"><thead><tr><th>NAME</th><th>PHONE</th><th>EMAIL</th><th>GROUP</th><th>CONSENT</th><th></th></tr></thead><tbody>{filteredContacts.slice(0,200).map(c=><tr key={c.id}><td>{c.name || "—"}</td><td>{c.normalizedPhone || c.phone}</td><td>{c.email || "—"}</td><td>{c.groupIds?.length ? c.groupIds.map(id=>getGroupName(id)).join(", ") : "All contacts"}</td><td><span className="badge draft">{c.consentStatus || "unverified"}</span></td><td><button className="btn" title="Delete contact" onClick={()=>deleteContact(c.id)}><Trash2 size={13}/></button></td></tr>)}</tbody></table></div> : <div className="empty">{loadingData ? "Loading contacts…" : "No contacts saved yet. Upload an Excel or CSV file to get started."}</div>}
