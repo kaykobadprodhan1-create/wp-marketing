@@ -50,3 +50,32 @@ Use only contacts who have provided valid permission for the intended messages. 
 ## Environment variables
 
 See `.env.example`. Never commit provider credentials, Supabase service-role keys or webhook secrets.
+
+
+## Supabase setup (database + authentication)
+
+1. Create a Supabase project for this internal workspace.
+2. Open **SQL Editor**, paste the complete `supabase/schema.sql` file, and run it.
+3. In **Project Settings → API**, copy the Project URL and the public anon/publishable key.
+4. In **Vercel → wp-marketing → Settings → Environment Variables**, add:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (use the project's public anon/publishable key)
+5. Apply the variables to Production (and Preview if needed), then redeploy.
+6. Open the deployed site and create the first account. Confirm its email if email confirmation is enabled.
+7. In Supabase SQL Editor, promote that trusted account to Super Admin:
+
+```sql
+update public.profiles
+set role = 'super_admin'
+where id = (
+  select id from auth.users where email = 'YOUR_ADMIN_EMAIL'
+);
+```
+
+8. For an internal-only system, disable public sign-ups after creating the first account. Add future team members through Supabase Auth invitations, then assign their roles in `public.profiles`.
+
+### Current implementation boundary
+
+The sign-in/sign-up gate and role lookup are connected to Supabase. The schema creates profiles, contacts, consent/suppression records, groups, campaigns, provider configuration tables, event records and audit logs with RLS. The existing contact-import and campaign screens still need their final database read/write wiring; do not treat the current browser-side draft/import display as persistent until that milestone is completed.
+
+Never put a Supabase service-role key in a `NEXT_PUBLIC_*` variable or browser code. The browser uses only the public anon/publishable key; privileged operations belong in trusted server-side code.
